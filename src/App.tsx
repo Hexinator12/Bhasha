@@ -48,6 +48,10 @@ function App() {
     if (reduceMotion) return
 
     const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
+    elements.forEach((element, index) => {
+      element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 70}ms`)
+    })
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -58,7 +62,29 @@ function App() {
     }, { threshold: 0.12 })
 
     elements.forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
+
+    const heroArt = document.querySelector<HTMLElement>('.hero-art')
+    const handlePointerMove = (event: PointerEvent) => {
+      if (!heroArt || event.pointerType === 'touch') return
+      const rect = heroArt.getBoundingClientRect()
+      const x = (event.clientX - rect.left) / rect.width - 0.5
+      const y = (event.clientY - rect.top) / rect.height - 0.5
+      heroArt.style.setProperty('--tilt-x', `${y * -4}deg`)
+      heroArt.style.setProperty('--tilt-y', `${x * 5}deg`)
+    }
+    const resetTilt = () => {
+      heroArt?.style.setProperty('--tilt-x', '0deg')
+      heroArt?.style.setProperty('--tilt-y', '0deg')
+    }
+
+    heroArt?.addEventListener('pointermove', handlePointerMove)
+    heroArt?.addEventListener('pointerleave', resetTilt)
+
+    return () => {
+      observer.disconnect()
+      heroArt?.removeEventListener('pointermove', handlePointerMove)
+      heroArt?.removeEventListener('pointerleave', resetTilt)
+    }
   }, [])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

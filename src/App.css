@@ -81,7 +81,17 @@ html, body, #app, .site { max-width:100%; overflow-x:hidden; }
   .hero{max-width:1380px!important}.course-section,.process-section,.pricing-section,.stories-section,.faq-section,.contact-section,.culture-section,footer{padding-left:max(80px,calc((100% - 1280px)/2))!important;padding-right:max(80px,calc((100% - 1280px)/2))!important}
 }
 
-/* Premium motion */
+/* Lenis global smooth-scrolling behavior */
+html.lenis-ready { scroll-behavior: auto; }
+html.lenis-ready, body.lenis-ready { overscroll-behavior: none; }
+html.lenis-ready body { scrollbar-gutter: stable; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+@media (prefers-reduced-motion: reduce){
+  html, body { scroll-behavior: auto !important; }
+  .lenis, .lenis-smooth { scroll-behavior: auto !important; }
+}
+
 [data-reveal]{filter:blur(4px);transform:translateY(28px) scale(.985);transition:opacity .85s cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms),transform .85s cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms),filter .85s cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms)}
 [data-reveal].revealed{filter:blur(0);transform:translateY(0) scale(1)}
 .nav{transition:box-shadow .25s ease,background .25s ease}.nav nav>a:not(.nav-button){position:relative}.nav nav>a:not(.nav-button)::after{content:'';position:absolute;left:0;right:100%;bottom:-7px;height:1.5px;background:var(--ink);transition:right .25s cubic-bezier(.22,1,.36,1)}.nav nav>a:not(.nav-button):hover::after{right:0}

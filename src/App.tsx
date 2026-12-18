@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
 
 const courses = [
   {
@@ -45,27 +47,68 @@ function App() {
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduceMotion) return
+
+    let lenis: Lenis | undefined
+    let animationFrame = 0
+    let anchorLinks: NodeListOf<HTMLAnchorElement> = document.querySelectorAll('a[href^="#"]')
+
+    const handleAnchor = (event: Event) => {
+      const link = event.currentTarget as HTMLAnchorElement
+      const hash = link.getAttribute('href')
+      if (!hash?.startsWith('#')) return
+      const target = document.querySelector(hash)
+      if (!target) return
+      event.preventDefault()
+      if (reduceMotion) {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' })
+      } else {
+        lenis?.scrollTo(target, { offset: -68, duration: 1.12 })
+      }
+    }
+
+    if (!reduceMotion) {
+      lenis = new Lenis({
+        duration: 1.12,
+        easing: (time) => 1 - Math.pow(1 - time, 4),
+        smoothWheel: true,
+        syncTouch: true,
+        touchMultiplier: 0.9,
+        wheelMultiplier: 0.9,
+      })
+
+      const raf = (time: number) => {
+        lenis?.raf(time)
+        animationFrame = window.requestAnimationFrame(raf)
+      }
+      animationFrame = window.requestAnimationFrame(raf)
+      document.documentElement.classList.add('lenis-ready')
+      ;(window as Window & { __lenis?: Lenis }).__lenis = lenis
+    }
+
+    anchorLinks.forEach((link) => link.addEventListener('click', handleAnchor))
 
     const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
     elements.forEach((element, index) => {
       element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 70}ms`)
+      if (reduceMotion) element.classList.add('revealed')
     })
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('revealed')
-          observer.unobserve(entry.target)
-        }
-      })
-    }, { threshold: 0.12 })
+    const observer = reduceMotion
+      ? undefined
+      : new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('revealed')
+              observer?.unobserve(entry.target)
+            }
+          })
+        }, { threshold: 0.12 })
 
-    elements.forEach((element) => observer.observe(element))
+    if (!reduceMotion) elements.forEach((element) => observer?.observe(element))
 
     const heroArt = document.querySelector<HTMLElement>('.hero-art')
     const handlePointerMove = (event: PointerEvent) => {
-      if (!heroArt || event.pointerType === 'touch') return
+      if (!heroArt || reduceMotion || event.pointerType === 'touch') return
       const rect = heroArt.getBoundingClientRect()
       const x = (event.clientX - rect.left) / rect.width - 0.5
       const y = (event.clientY - rect.top) / rect.height - 0.5
@@ -81,9 +124,14 @@ function App() {
     heroArt?.addEventListener('pointerleave', resetTilt)
 
     return () => {
-      observer.disconnect()
+      window.cancelAnimationFrame(animationFrame)
+      anchorLinks.forEach((link) => link.removeEventListener('click', handleAnchor))
+      observer?.disconnect()
       heroArt?.removeEventListener('pointermove', handlePointerMove)
       heroArt?.removeEventListener('pointerleave', resetTilt)
+      document.documentElement.classList.remove('lenis-ready')
+      delete (window as Window & { __lenis?: Lenis }).__lenis
+      lenis?.destroy()
     }
   }, [])
 
